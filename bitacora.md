@@ -141,3 +141,127 @@ mostrar ticketPromedio
 | Unidades vendidas | Acumulador | `cantidad > 0` (id:8) |
 | Venta más grande | Máximo | `cantidad > 0` (id:8) |
 | Ticket promedio | Acumulador + Contador | `cantidad > 0` (id:8) + guarda división por cero |
+
+
+# Bitácora — Verificación manual de resultados
+
+## Datos de entrada
+
+Se usó el arreglo completo de `ventas.js` (12 registros, `id: 1` a `id: 12`).
+Recordatorio: el registro `id: 8` tiene `cantidad: 0` y se excluye de todos los cálculos de ventas efectivas.
+
+---
+
+## Tabla de traza — arreglo completo
+
+| id | cantidad | precio | valorVenta (cant × precio) | Σ totalVendido | Σ unidadesVendidas | ¿nuevo máximo? | ventaMayor actual |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | 2 | 42000 | 84000 | 84000 | 2 | sí (84000) | id:1 |
+| 2 | 1 | 26000 | 26000 | 110000 | 3 | no | id:1 |
+| 3 | 1 | 95000 | 95000 | 205000 | 4 | sí (95000) | id:3 |
+| 4 | 1 | 42000 | 42000 | 247000 | 5 | no | id:3 |
+| 5 | 3 | 45000 | 135000 | 382000 | 8 | sí (135000) | id:5 |
+| 6 | 2 | 26000 | 52000 | 434000 | 10 | no | id:5 |
+| 7 | 1 | 120000 | 120000 | 554000 | 11 | no | id:5 |
+| 8 | 0 | 42000 | — (excluida) | 554000 | 11 | — | id:5 |
+| 9 | 2 | 45000 | 90000 | 644000 | 13 | no | id:5 |
+| 10 | 4 | 42000 | 168000 | 812000 | 17 | sí (168000) | id:10 |
+| 11 | 1 | 95000 | 95000 | 907000 | 18 | no | id:10 |
+| 12 | 3 | 26000 | 78000 | 985000 | 21 | no | id:10 |
+
+**Resultados finales (arreglo completo):**
+
+- `totalVendido` = **985.000**
+- `unidadesVendidas` = **21**
+- `ventaMayor` = **id: 10** (4 × 42000 = 168.000), cliente `C07`, `Origen Huila 500 g`, Pereira
+- `ticketPromedio` = 985.000 / 11 = **89.545,45** (11 ventas válidas, id:8 excluida)
+- `ventasPorCiudad('Medellín')` = 84.000 + 42.000 + 135.000 + 95.000 = **356.000**
+  - Incluye `id: 5` con `'medellín'` en minúscula, unificado por normalización `trim + toLowerCase`.
+- `ventasPorCiudad('Bogotá')` = 26.000 + 52.000 + 120.000 + 78.000 = **276.000**
+
+---
+
+## Verificación con arreglo de un solo elemento
+
+Entrada: `[ventas[0]]` → `{ id: 1, cliente: 'C01', ciudad: 'Medellín', cantidad: 2, precio: 42000 }`
+
+| Indicador | Cálculo a mano | Resultado esperado |
+| :--- | :--- | :--- |
+| `totalVendido` | 2 × 42000 | **84.000** |
+| `unidadesVendidas` | 2 | **2** |
+| `ventaMayor` | único registro con cantidad > 0 | **id: 1** |
+| `ticketPromedio` | 84000 / 1 | **84.000** |
+| `ventasPorCiudad('Medellín')` | 2 × 42000 | **84.000** |
+| `ventasPorCiudad('Bogotá')` | no hay ventas en Bogotá | **0** |
+
+---
+
+## Verificación con arreglo vacío
+
+Entrada: `[]`
+
+| Indicador | Resultado esperado | Motivo |
+| :--- | :--- | :--- |
+| `totalVendido([])` | **0** | Suma vacía = 0 |
+| `unidadesVendidas([])` | **0** | Suma vacía = 0 |
+| `ventaMayor([])` | **null** | No existe registro; no se inventa uno |
+| `ticketPromedio([])` | **0** | Evita división por cero (0/0) |
+| `ventasPorCiudad([], 'Medellín')` | **0** | No hay ventas que sumar |
+
+---
+
+## Contraste programa vs. cálculo manual
+
+| Indicador | Calculado a mano | Resultado del programa | ¿Coincide? |
+| :--- | :--- | :--- | :--- |
+| `totalVendido(ventas)` | 985.000 | 985.000 | ✅ |
+| `unidadesVendidas(ventas)` | 21 | 21 | ✅ |
+| `ventaMayor(ventas)` | id: 10 (168.000) | id: 10 (168.000) | ✅ |
+| `ticketPromedio(ventas)` | 89.545,45 | 89.545,45 | ✅ |
+| `ventasPorCiudad(ventas, 'Medellín')` | 356.000 | 356.000 | ✅ |
+
+> Conclusión: los cinco indicadores coinciden entre la traza manual y la ejecución del programa. El caso borde `id: 8` (cantidad 0) quedó excluido correctamente y la ciudad `'medellín'` (id: 5) se unificó bajo `'Medellín'`.
+
+## 5. Total vendido por ciudad (`ventasPorCiudad`)
+
+inicio ventasPorCiudad(ventas, ciudad):
+objetivo = ciudad.trim().toLowerCase() // normalizo el texto buscado
+totalCiudad = 0
+
+para cada venta en ventas:
+ciudadVenta = venta.ciudad.trim().toLowerCase() // normalizo el texto del registro
+si ciudadVenta === objetivo Y venta.cantidad > 0:
+totalCiudad = totalCiudad + valorVenta(venta) // acumulador
+fin si
+fin para
+
+devolver totalCiudad
+fin
+
+
+- **Recorro:** todo `ventas`.
+- **Condición:** la ciudad normalizada coincide con el objetivo **y** `cantidad > 0` (excluyo id:8).
+- **Acumulo:** `valorVenta(venta)` = `cantidad × precio`.
+- **Inicio en:** `0`.
+- **Caso borde:** con arreglo vacío o ciudad sin ventas devuelvo `0`.
+- **Normalización:** `trim()` + `toLowerCase()` unifica `'medellín'`, `'medellín '` y `'Medellín'` bajo el mismo objetivo.
+
+### Traza manual — `ventasPorCiudad(ventas, 'Medellín')`
+
+| id | ciudad original | ciudad normalizada | ¿coincide? | cantidad | valorVenta | Σ totalCiudad |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | Medellín | medellín | sí | 2 | 84000 | 84000 |
+| 2 | Bogotá | bogotá | no | 1 | — | 84000 |
+| 3 | Cali | cali | no | 1 | — | 84000 |
+| 4 | Medellín | medellín | sí | 1 | 42000 | 126000 |
+| 5 | medellín | medellín | **sí** | 3 | 135000 | **261000** |
+| 6 | Bogotá | bogotá | no | 2 | — | 261000 |
+| 7 | Bogotá | bogotá | no | 1 | — | 261000 |
+| 8 | Cali | cali | no | 0 | — | 261000 |
+| 9 | Cali | cali | no | 2 | — | 261000 |
+| 10 | Pereira | pereira | no | 4 | — | 261000 |
+| 11 | Medellín | medellín | sí | 1 | 95000 | 356000 |
+| 12 | Bogotá | bogotá | no | 3 | — | 356000 |
+
+**Resultado esperado:** `ventasPorCiudad(ventas, 'Medellín')` = **356.000**, incluyendo el `id: 5` escrito como `'medellín'`.
+
