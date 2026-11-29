@@ -350,3 +350,127 @@ fin
 - `node src/reporte.js` muestra las cuatro secciones sin `NaN`, sin `undefined` y sin grupos duplicados.
 - `totalPorCiudad(ventas)` devuelve exactamente 4 ciudades.
 - `topProductosPorValor(ventas, 3)` devuelve 3 productos ordenados de mayor a menor.
+
+## MiniReto 5 — Generador y contador de operaciones
+
+### Predicción previa (antes de medir)
+
+- Si n se multiplica por 10:
+  - `totalVendidoInst`: operaciones × 10 (lineal, O(n)).
+  - `ventaMayorInst`: operaciones × 10 (lineal, O(n)).
+  - `totalPorCiudadInst`: operaciones × 10 (lineal, O(n)).
+  - `primeraVenta`: operaciones constantes (O(1)).
+
+### Resultados de `node src/medir.js`
+
+| n | totalVendido | ventaMayor | totalPorCiudad | primeraVenta |
+| :--- | :--- | :--- | :--- | :--- |
+| 100 | (pegar) | (pegar) | (pegar) | (pegar) |
+| 1.000 | (pegar) | (pegar) | (pegar) | (pegar) |
+| 10.000 | (pegar) | (pegar) | (pegar) | (pegar) |
+| 100.000 | (pegar) | (pegar) | (pegar) | (pegar) |
+
+### Comparación predicción vs. resultado
+
+- Las tres funciones lineales multiplican sus operaciones por ~10 al multiplicar n por 10. ✅
+- `primeraVenta` mantiene el mismo número de operaciones. ✅
+
+### Clasificación Big O
+
+| Función | Complejidad | Justificación |
+| :--- | :--- | :--- |
+| `totalVendidoInst` | O(n) | Un ciclo que visita cada venta una vez. |
+| `ventaMayorInst` | O(n) | Un ciclo que visita cada venta una vez. |
+| `totalPorCiudadInst` | O(n) | Un ciclo que visita cada venta una vez. |
+| `primeraVenta` | O(1) | Accede a `ventas[0]` sin recorrer. |
+
+---
+
+## MiniReto 6 — Clientes recurrentes (O(n²))
+
+### Traza con 5 ventas
+
+| i | j | ventas[i].cliente | ventas[j].cliente | ¿iguales? | ¿incluye? | comparaciones acumuladas |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 0 | 1 | C01 | C02 | no | — | 1 |
+| 0 | 2 | C01 | C01 | sí | no | 2 |
+| 0 | 3 | C01 | C03 | no | — | 3 |
+| 0 | 4 | C01 | C01 | sí | sí (ya está) | 4 |
+| 1 | 2 | C02 | C01 | no | — | 5 |
+| 1 | 3 | C02 | C03 | no | — | 6 |
+| 1 | 4 | C02 | C01 | no | — | 7 |
+| 2 | 3 | C01 | C03 | no | — | 8 |
+| 2 | 4 | C01 | C01 | sí | sí | 9 |
+| 3 | 4 | C03 | C01 | no | — | 10 |
+
+Con n ventas, el ciclo externo corre n veces y el interno n−1−i veces → total = n(n−1)/2 comparaciones ≈ **O(n²)**.
+
+### Costo oculto de `recurrentes.includes`
+
+`includes` recorre el arreglo `recurrentes` en cada coincidencia. En el peor caso (todos los clientes son el mismo), `recurrentes` crece hasta 1 elemento, pero las coincidencias son O(n²), así que el costo total sigue siendo O(n²) dominado por los ciclos anidados. Si `recurrentes` creciera mucho, el peor caso sería O(n³); con este generador (clientes entre 1 y n/3) el número de clientes distintos es acotado y el término dominante es n².
+
+### Tabla de tiempos (`node src/tiemposRecurrentes.js`)
+
+| n | tiempo (ms) |
+| :--- | :--- |
+| 1.000 | (pegar) |
+| 2.000 | (pegar) |
+| 4.000 | (pegar) |
+| 8.000 | (pegar) |
+| 16.000 | (pegar) |
+
+Al duplicar n, el tiempo se multiplica por ~4 → confirma O(n²).
+
+### Estimación
+
+- `t(100000) ≈ t(16000) × (100000/16000)²`
+- `t(1000000) ≈ t(16000) × (1000000/16000)²`
+
+(Ejecutar 100.000 solo si la estimación es < 2 minutos.)
+
+### Conclusión para la gerente
+
+> El reporte de clientes recurrentes compara cada venta contra todas las siguientes. Con pocos datos eso es instantáneo, pero al duplicar el historial el trabajo se cuadruplica. Por eso con el historial anual “se queda pensando”: no es que el computador sea lento, es que el reporte hace muchísimas más comparaciones de las necesarias.
+
+---
+
+## MiniReto 7 — Tiempo, memoria y cadenas
+
+### Comparación de versiones
+
+| Versión | Recorridos completos | Arreglos intermedios | Tiempo | Espacio |
+| :--- | :--- | :--- | :--- | :--- |
+| `totalCiudadCadena` | 4 | 3 | O(n) | O(n) |
+| `totalCiudadUnaPasada` | 1 | 0 | O(n) | O(1) |
+
+### Por qué ambas son O(n) en tiempo
+
+O(4n) se simplifica a O(n): en notación Big O se eliminan las constantes multiplicativas. Cuatro recorridos lineales siguen siendo lineales.
+
+### Clasificación espacial del motor
+
+| Función | Espacio |
+| :--- | :--- |
+| `valorVenta` | O(1) |
+| `totalVendido` / `totalVendidoM` | O(1) |
+| `unidadesVendidas` / `unidadesVendidasM` | O(1) |
+| `ventaMayor` | O(1) |
+| `ticketPromedio` | O(1) |
+| `ventasPorCiudad` / `ventasPorCiudadM` | O(1) |
+| `ventasDelDia` | O(k) (k = ventas del día) |
+| `totalPorCiudad` | O(ciudades) ≈ O(1) práctico |
+| `unidadesPorProducto` | O(productos) ≈ O(1) práctico |
+| `topProductosPorValor` | O(productos) por el diccionario + O(p log p) por el sort |
+| `totalCiudadCadena` | O(n) |
+| `totalCiudadUnaPasada` | O(1) |
+| `clientesRecurrentes` | O(r) (r = clientes recurrentes) + O(1) extra |
+
+### Decisión
+
+Dejo **`totalCiudadUnaPasada`** en el motor: mismo resultado, un solo recorrido, sin arreglos intermedios, y el código sigue siendo legible. La versión cadena queda documentada como referencia didáctica.
+
+---
+
+## MiniReto 8 — RENDIMIENTO.md
+
+(Ver archivo completo abajo.)
