@@ -265,3 +265,88 @@ fin
 
 **Resultado esperado:** `ventasPorCiudad(ventas, 'Medellín')` = **356.000**, incluyendo el `id: 5` escrito como `'medellín'`.
 
+# Bitácora — Agrupaciones y rankings con métodos de arreglo
+
+## Función: totalVendidoM
+
+- **¿Qué recorro?** Todo el arreglo `ventas`.
+- **¿Qué filtro?** `filter(venta => venta.cantidad > 0)` — excluyo `id: 8`.
+- **¿Qué transformo?** `map(venta => valorVenta(venta))` — convierto cada venta en su ingreso.
+- **¿Qué acumulo?** `reduce((acum, valor) => acum + valor, 0)` — suma de ingresos.
+- **¿Cómo agrupo?** No agrupa; solo suma.
+- **Equivalencia:** mismo resultado que el `for...of` con acumulador y `if (cantidad > 0)`.
+
+## Función: unidadesVendidasM
+
+- **¿Qué recorro?** Todo el arreglo `ventas`.
+- **¿Qué filtro?** `filter(venta => venta.cantidad > 0)`.
+- **¿Qué transformo?** No transforma; trabajo con `venta.cantidad` directamente.
+- **¿Qué acumulo?** `reduce((acum, venta) => acum + venta.cantidad, 0)`.
+- **¿Cómo agrupo?** No agrupa.
+- **Equivalencia:** mismo resultado que el `for...of` con acumulador de unidades.
+
+## Función: ventasPorCiudadM
+
+- **¿Qué recorro?** Todo el arreglo `ventas`.
+- **¿Qué filtro?** Ciudad normalizada (`trim + toLowerCase`) igual al objetivo **y** `cantidad > 0`.
+- **¿Qué transformo?** `map(venta => valorVenta(venta))`.
+- **¿Qué acumulo?** `reduce((acum, valor) => acum + valor, 0)`.
+- **¿Cómo agrupo?** No agrupa; filtra por ciudad y suma.
+- **Equivalencia:** mismo resultado que `ventasPorCiudad`, incluyendo `'medellín'` bajo `'Medellín'`.
+
+## Función: totalPorCiudad
+
+- **¿Qué recorro?** Todo el arreglo `ventas`.
+- **¿Qué filtro?** `filter(venta => venta.cantidad > 0)`.
+- **¿Qué transformo?** No transformo la venta; uso `venta.ciudad` normalizada como clave.
+- **¿Qué acumulo?** `reduce` con objeto diccionario: `acc[ciudad] = (acc[ciudad] || 0) + valorVenta(venta)`.
+- **¿Cómo agrupo?** Por ciudad normalizada (`trim + toLowerCase`), luego reformateo claves a formato título.
+- **Caso borde:** `'medellín'` (id:5) se unifica con `'Medellín'` (id:1, 4, 11).
+
+## Función: unidadesPorProducto
+
+- **¿Qué recorro?** Todo el arreglo `ventas`.
+- **¿Qué filtro?** `filter(venta => venta.cantidad > 0)`.
+- **¿Qué transformo?** No transformo; uso `venta.producto` como clave y `venta.cantidad` como valor.
+- **¿Qué acumulo?** `reduce` con objeto diccionario: `acc[producto] = (acc[producto] || 0) + venta.cantidad`.
+- **¿Cómo agrupo?** Por nombre exacto de producto.
+
+## Función: topProductosPorValor
+
+- **¿Qué recorro?** Todo el arreglo `ventas`.
+- **¿Qué filtro?** `filter(venta => venta.cantidad > 0)`.
+- **¿Qué transformo?** Acumulo valor por producto (`cantidad × precio`) y luego convierto a lista con `Object.entries` + `map`.
+- **¿Qué acumulo?** `reduce` con objeto diccionario de valor por producto.
+- **¿Cómo agrupo?** Por producto; luego ordeno con `sort((a, b) => b.valor - a.valor)` sobre una **copia** (`[...lista]`) para no mutar el original, y corto con `slice(0, k)`.
+
+
+---
+
+## 5. AGREGAR al final de `Bitacora.txt`
+
+```md
+## Depuración de errores reportados por la gerente (v0.1)
+
+### Error 1 — “Bogotá aparece dos veces”
+
+- **Síntoma:** en una versión preliminar, el reporte mostraba dos grupos para Bogotá.
+- **Entrada que lo produce:** ventas con `ciudad: 'Bogotá'` y `ciudad: 'Bogotá '` (con espacio sobrante).
+- **Hipótesis:** se agrupaba por el texto exacto de `ciudad`, sin normalizar, por lo que `'Bogotá'` y `'Bogotá '` generaban claves distintas en el diccionario.
+- **Prueba realizada:** `totalPorCiudad(ventas)` con la versión actual; se imprimen las claves con `Object.keys(...)`.
+- **Causa:** ausencia de normalización (`trim().toLowerCase()`) antes de usar la ciudad como clave.
+- **Corrección:** en `totalPorCiudad` se normaliza la clave con `String(venta.ciudad).trim().toLowerCase()` antes de acumular, y luego se reformatea a formato título. Resultado: **4 ciudades** (Medellín, Bogotá, Cali, Pereira), sin duplicados.
+
+### Error 2 — “Ticket promedio da NaN cuando filtro un día sin ventas”
+
+- **Síntoma:** al calcular el ticket promedio de un día sin ventas, el resultado era `NaN`.
+- **Entrada que lo produce:** `ventasDelDia(ventas, '2026-09-07')` → arreglo vacío; luego `ticketPromedio([])` en la versión preliminar dividía `0 / 0`.
+- **Hipótesis:** la función dividía la suma entre la cantidad de ventas sin proteger el caso `cantidad === 0`.
+- **Prueba realizada:** `ticketPromedio(ventasDelDia(ventas, '2026-09-07'))` con la versión actual.
+- **Causa:** división por cero cuando no hay ventas válidas.
+- **Corrección:** en `ticketPromedio` se cuenta `validas` y, si `validas === 0`, se devuelve `0`. En `resumenDia` de `reporte.js`, si `delDia.length === 0` se muestra el mensaje “Sin ventas registradas para esta fecha” y los valores quedan en cero. Resultado: **nunca NaN**.
+
+### Verificación
+
+- `node src/reporte.js` muestra las cuatro secciones sin `NaN`, sin `undefined` y sin grupos duplicados.
+- `totalPorCiudad(ventas)` devuelve exactamente 4 ciudades.
+- `topProductosPorValor(ventas, 3)` devuelve 3 productos ordenados de mayor a menor.
